@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.DS_Store
+*.kahoot.xlsx
+out.xlsx
+live.json
+/tmp/
+.venv/

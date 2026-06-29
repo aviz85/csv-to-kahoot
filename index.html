@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>csv-to-kahoot — turn a CSV into a Kahoot quiz</title>
+<meta name="description" content="Turn a CSV of quiz questions into a Kahoot quiz — bulk import dozens of questions at once, then verify every answer landed right.">
+<meta property="og:title" content="csv-to-kahoot">
+<meta property="og:description" content="Turn a CSV of quiz questions into a Kahoot quiz — bulk import, then API-verified.">
+<meta property="og:image" content="assets/hero.png">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎯</text></svg>">
+<style>
+  :root{
+    --k-purple:#46178f; --k-red:#e21b3c; --k-blue:#1368ce; --k-yellow:#d89e00; --k-green:#26890c;
+    --ink:#1a1430; --muted:#5b5470; --bg:#faf8ff; --card:#ffffff; --line:#ece7f7;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color:var(--ink);background:var(--bg);line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--k-blue);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:920px;margin:0 auto;padding:0 22px}
+  header{background:linear-gradient(160deg,#46178f 0%,#7028c4 100%);color:#fff;padding:64px 0 72px;position:relative;overflow:hidden}
+  header::after{content:"";position:absolute;inset:auto -10% -40% -10%;height:120px;background:var(--bg);border-radius:50% 50% 0 0/100% 100% 0 0}
+  .badge{display:inline-block;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);
+    padding:5px 13px;border-radius:999px;font-size:13px;font-weight:600;letter-spacing:.02em;margin-bottom:18px}
+  h1{font-size:clamp(34px,6vw,56px);line-height:1.05;margin:0 0 14px;font-weight:800;letter-spacing:-.02em}
+  .lede{font-size:clamp(17px,2.4vw,21px);max-width:640px;color:#efe9ff;margin:0 0 28px}
+  .cta{display:flex;gap:12px;flex-wrap:wrap;position:relative;z-index:2}
+  .btn{display:inline-flex;align-items:center;gap:8px;font-weight:700;border-radius:12px;padding:13px 22px;font-size:15px;transition:transform .12s ease}
+  .btn:hover{text-decoration:none;transform:translateY(-2px)}
+  .btn-primary{background:#fff;color:var(--k-purple)}
+  .btn-ghost{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.35)}
+  .hero-img{display:block;width:100%;max-width:840px;margin:-36px auto 0;position:relative;z-index:3;
+    border-radius:18px;box-shadow:0 24px 60px -22px rgba(70,23,143,.45);border:1px solid var(--line);background:#fff}
+  section{padding:48px 0}
+  h2{font-size:clamp(24px,3.6vw,32px);font-weight:800;letter-spacing:-.01em;margin:0 0 8px}
+  .sub{color:var(--muted);margin:0 0 26px}
+  .shapes{display:flex;gap:8px;margin:0 0 26px}
+  .shape{width:30px;height:30px;border-radius:7px;display:grid;place-items:center}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+  .card h3{margin:0 0 6px;font-size:17px}
+  .card p{margin:0;color:var(--muted);font-size:14.5px}
+  .step{display:flex;gap:16px;align-items:flex-start;padding:16px 0;border-top:1px solid var(--line)}
+  .step:first-of-type{border-top:0}
+  .num{flex:0 0 34px;height:34px;border-radius:10px;background:var(--k-purple);color:#fff;font-weight:800;display:grid;place-items:center;font-size:15px}
+  .step h3{margin:2px 0 4px;font-size:16px}
+  .step p{margin:0;color:var(--muted);font-size:14.5px}
+  pre{background:#1c1530;color:#eee;border-radius:14px;padding:18px 20px;overflow:auto;font-size:13.5px;
+    line-height:1.55;border:1px solid #2c2348}
+  code{font-family:"SF Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
+  .csv code{color:#ffd66e}
+  .pill{display:inline-block;background:#efeaff;color:var(--k-purple);border-radius:7px;padding:1px 7px;font-size:12.5px;font-weight:600;font-family:"SF Mono",ui-monospace,monospace}
+  footer{padding:40px 0 60px;color:var(--muted);font-size:14px;text-align:center;border-top:1px solid var(--line)}
+  .he{direction:rtl;text-align:right}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <span class="badge">🎯 open-source · MIT</span>
+    <h1>csv-to-kahoot</h1>
+    <p class="lede">Turn a <strong>CSV of quiz questions</strong> into a <strong>Kahoot!</strong> quiz —
+      bulk-import dozens at once, then verify every answer landed exactly right.</p>
+    <div class="cta">
+      <a class="btn btn-primary" href="https://github.com/aviz85/csv-to-kahoot">★ View on GitHub</a>
+      <a class="btn btn-ghost" href="#start">Quick start ↓</a>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <img class="hero-img" src="assets/hero.png" alt="A CSV spreadsheet transforming into a Kahoot quiz with red triangle, blue diamond, yellow circle and green square answer tiles">
+</div>
+
+<section class="wrap">
+  <div class="shapes" aria-hidden="true">
+    <span class="shape" style="background:var(--k-red)"></span>
+    <span class="shape" style="background:var(--k-blue)"></span>
+    <span class="shape" style="background:var(--k-yellow)"></span>
+    <span class="shape" style="background:var(--k-green)"></span>
+  </div>
+  <h2>Why</h2>
+  <p class="sub">Adding 50+ questions one card at a time is slow and error-prone. This wraps the whole loop.</p>
+  <div class="grid">
+    <div class="card"><h3>One upload, not 50 clicks</h3><p>Fills Kahoot's official import template from a plain CSV. Dozens of questions in a single import.</p></div>
+    <div class="card"><h3>Forgiving CSV</h3><p>Mark the correct answer by number, letter (A–D / א–ד), or the exact answer text. Multi-select too.</p></div>
+    <div class="card"><h3>Cleaning built in</h3><p><span class="pill">--strip-parens</span> drops parenthetical answer keys like “(Legendary)” when porting from a doc.</p></div>
+    <div class="card"><h3>Actually verified</h3><p>Pulls the saved kahoot back from the API and diffs it against your CSV — text, answers &amp; correct flag.</p></div>
+  </div>
+</section>
+
+<section class="wrap" id="start">
+  <h2>How it works</h2>
+  <p class="sub">Four steps. You stay in control of login; the scripts never touch passwords.</p>
+
+  <div class="step"><div class="num">1</div><div>
+    <h3>Write a CSV</h3>
+    <p class="csv">One row per question — <code>question, answer1…4, correct, time</code>.</p>
+  </div></div>
+  <div class="step"><div class="num">2</div><div>
+    <h3>Convert to Kahoot's template</h3>
+    <p>The converter validates lengths, resolves the correct answer, and outputs a ready-to-import <code>.xlsx</code>.</p>
+  </div></div>
+  <div class="step"><div class="num">3</div><div>
+    <h3>Bulk import</h3>
+    <p>In Kahoot: <code>+ Add → Import → Import spreadsheet → upload</code>. Or automate it with browser-harness.</p>
+  </div></div>
+  <div class="step"><div class="num">4</div><div>
+    <h3>Verify</h3>
+    <p>Diff the live kahoot against your CSV. <code>✅ ALL N questions match</code> — or it lists every mismatch.</p>
+  </div></div>
+
+  <h2 style="margin-top:40px">Example</h2>
+  <p class="sub">CSV in:</p>
+  <pre class="csv"><code>question,answer1,answer2,answer3,answer4,correct,time
+Which rarity is the highest?,Epic,Mythic,Legendary,Super Rare,3,20
+What does Poco's Super do?,Fires missiles,Heals the team,Turns invisible,Freezes,B,20</code></pre>
+  <p class="sub" style="margin-top:22px">Commands out:</p>
+  <pre><code>python3 scripts/csv_to_kahoot.py my_questions.csv -o out.kahoot.xlsx
+KAHOOT_XLSX=$(pwd)/out.kahoot.xlsx browser-harness &lt; scripts/import_via_browser.py
+python3 scripts/verify_kahoot.py --xlsx out.kahoot.xlsx --live /tmp/live.json</code></pre>
+</section>
+
+<footer>
+  <p class="he">בנוי באהבה · אביץ הארכיטקט 🛠️</p>
+  <p><a href="https://github.com/aviz85/csv-to-kahoot">github.com/aviz85/csv-to-kahoot</a> · MIT License</p>
+</footer>
+
+</body>
+</html>
